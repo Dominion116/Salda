@@ -30,6 +30,12 @@ Salda builds on the open-source projects below. Their code keeps its own license
 
 Their own dependencies carry their own licenses. Run `npx license-checker --summary` in `web/` to list them.
 
+## Fonts
+
+| Font | Where | License |
+|---|---|---|
+| [Inter](https://github.com/rsms/inter) by Rasmus Andersson | `web/src/assets/fonts` (regular and semibold, Latin subset, from @fontsource/inter 5.1.0), used to draw the link preview image | SIL Open Font License 1.1 |
+
 ## Research
 
 Clearing debt in cycles builds on published work, including the Cycles Protocol paper (Informal Systems, arXiv:2507.22309).
