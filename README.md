@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/public/brand/salda-logo.png" alt="Salda" height="72">
+  <img src="web/public/brand/salda-mark.png" alt="Salda" height="96">
 </p>
 
 <p align="center">
