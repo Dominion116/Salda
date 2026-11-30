@@ -13,7 +13,7 @@
 >
 > Salda cancels what a group of businesses owe each other and settles only the difference, in one all-or-nothing step, in `tUSD8` on the QDay Aevum testnet. An entry in Aevum Builder Challenge #1 (Invoice Payments track).
 
-**Live:** [salda-nu.vercel.app](https://salda-nu.vercel.app) · **Demo:** [/demo](https://salda-nu.vercel.app/demo) · **Docs:** [/docs](https://salda-nu.vercel.app/docs)
+**Live:** [salda-nu.vercel.app](https://salda-nu.vercel.app) · **Demo:** [/demo](https://salda-nu.vercel.app/demo) · **Docs:** [/docs](https://salda-nu.vercel.app/docs) · **Video:** [YouTube demo](https://youtu.be/8BtJaasJuMo)
 
 ## Contents
 
