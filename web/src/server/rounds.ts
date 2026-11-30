@@ -66,7 +66,10 @@ export async function getRound(circleId: bigint, key: Hex): Promise<RoundRecord>
 export async function listRounds(circleId: bigint): Promise<RoundRecord[]> {
   const all = await hashAll(listKey(circleId));
   const records = [...all.values()].map(decode).filter((item): item is RoundRecord => item !== null);
-  return records.sort((a, b) => b.proposedAt - a.proposedAt);
+  // A round sent but not yet seen confirmed (for example one the agent settled when the receipt was slow)
+  // is checked again here, so it reaches Receipts without anyone opening its own page.
+  const fresh = await Promise.all(records.map((record) => refresh(record, 1_500)));
+  return fresh.sort((a, b) => b.proposedAt - a.proposedAt);
 }
 
 /**
