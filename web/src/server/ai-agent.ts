@@ -19,10 +19,10 @@ import { explain, revertName } from "@/lib/explain";
 import { formatAmount, parseAmount } from "@/lib/money";
 import { solveWithMandates, type MandateLimits } from "@/lib/solver";
 import { log, type AgentEvent } from "./agent";
-import { agentAccount, demoBenAccount, demoChidiAccount, publicClient, relayerAccount, salda, submit, UserFacingError } from "./chain";
+import { agentAccount, demoBenAccount, demoChidiAccount, publicClient, relayerAccount, salda, UserFacingError } from "./chain";
 import { nowSeconds, same } from "./http";
 import { ModelUnavailable, AI_MODEL, runWithTools, type Step, type Tool } from "./llm";
-import { agentApproval, openRound } from "./rounds";
+import { agentApproval, openRound, settleRound, type RoundRecord } from "./rounds";
 import { bump, hashAll } from "./store";
 
 /*
@@ -255,9 +255,22 @@ export async function runAiAgent(
         outcome = { status: "would_settle" };
         return { status: "would_settle", note: "Simulation only. Nothing was sent." };
       }
-      const tx = await submit("settle", [round, consents, approvals]);
-      outcome = { status: "settled", tx };
-      return { status: "settled", transaction: tx };
+      // Stored and sent like any other round, so it appears under Rounds and Receipts.
+      const record = await openRound(round, { provenOptimal: false, proposedBy: "agent" });
+      let sent: RoundRecord;
+      try {
+        sent = await settleRound(circleId, record.key);
+      } catch (error) {
+        outcome = { status: "refused", revert: revertName(error) ?? "Reverted", reason: explain(error) };
+        return { status: "refused_by_contract", error: outcome.revert, meaning: outcome.reason, moved: "0.00" };
+      }
+      if (sent.state === "failed" || !sent.txHash) {
+        const reason = sent.failure ?? "The contract refused the round. Nothing moved.";
+        outcome = { status: "refused", revert: "Reverted", reason };
+        return { status: "refused_by_contract", error: "Reverted", meaning: reason, moved: "0.00" };
+      }
+      outcome = { status: "settled", tx: sent.txHash };
+      return { status: "settled", transaction: sent.txHash, round: record.key };
     },
   };
 
