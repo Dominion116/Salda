@@ -273,7 +273,7 @@ function Summary({ plan, nameOf }: { plan: RoundPlan; nameOf: NameOf }) {
 }
 
 export function RoundScreen() {
-  const { key } = useParams<{ key: string }>();
+  const key = decodeURIComponent(useParams<{ key: string }>().key);
   const round = useRound(key);
   const circle = useCircle();
   const invoices = useInvoices();
@@ -482,7 +482,7 @@ export function ReceiptsScreen() {
 }
 
 export function ReceiptScreen() {
-  const { key } = useParams<{ key: string }>();
+  const key = decodeURIComponent(useParams<{ key: string }>().key);
   const round = useRound(key);
   const circle = useCircle();
   const invoices = useInvoices();
