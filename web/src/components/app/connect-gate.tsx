@@ -1,6 +1,8 @@
 "use client";
 
+import { useConnectModal } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import type { GateReason } from "@/client/provider";
 import { SaldaLogo } from "@/components/brand";
 import { container } from "@/components/layout/container";
@@ -11,7 +13,7 @@ import { cx } from "@/lib/cx";
 import { aevum } from "@/wallet/config";
 import { NetworkBanner, WalletButton } from "@/wallet/wallet-button";
 
-const copy: Record<Exclude<GateReason, "loading">, { title: string; body: string }> = {
+const copy: Record<Exclude<GateReason, "loading" | "reconnecting">, { title: string; body: string }> = {
   connect: {
     title: "Connect your wallet",
     body: `Salda works with your own wallet on the ${aevum.name}. Your wallet signs for your business; Salda pays the network fees.`,
@@ -28,6 +30,15 @@ const copy: Record<Exclude<GateReason, "loading">, { title: string; body: string
 
 /** What the app shows until it can show live data: no sample data here, it lives in /demo. */
 export function ConnectGate({ reason }: { reason: GateReason }) {
+  // Coming from "Open the app", go straight to choosing a wallet instead of stopping on this card. Once per visit.
+  const { openConnectModal } = useConnectModal();
+  const opened = useRef(false);
+  useEffect(() => {
+    if (reason !== "connect" || opened.current || !openConnectModal) return;
+    opened.current = true;
+    openConnectModal();
+  }, [reason, openConnectModal]);
+
   return (
     <div className="min-h-dvh bg-surface">
       <SkipLink />
@@ -41,10 +52,10 @@ export function ConnectGate({ reason }: { reason: GateReason }) {
       </header>
       <NetworkBanner />
       <main id="main" tabIndex={-1} className={cx(container, "flex justify-center py-16 lg:py-24")}>
-        {reason === "loading" ? (
+        {reason === "loading" || reason === "reconnecting" ? (
           <p role="status" className="flex items-center gap-2 text-body text-ink">
             <SpinnerIcon className="shrink-0" />
-            Loading your circles…
+            {reason === "reconnecting" ? "Reconnecting your wallet…" : "Loading your circles…"}
           </p>
         ) : (
           <div className="flex w-full max-w-modal flex-col items-start gap-6 rounded-2xl bg-canvas p-6 shadow-ring sm:p-8">

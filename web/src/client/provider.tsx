@@ -7,7 +7,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAccount, useWalletClient } from "wagmi";
 import { aevum, SALDA } from "@/chain/salda";
 import { useToast } from "@/components/ui/toast";
@@ -26,7 +26,7 @@ type Session = {
 const SessionContext = createContext<Session | null>(null);
 
 /** Why the app cannot show live data yet. The app frame shows the matching screen. */
-export type GateReason = "not-deployed" | "connect" | "wrong-network" | "loading";
+export type GateReason = "not-deployed" | "connect" | "wrong-network" | "reconnecting" | "loading";
 
 /**
  * The app runs on live data only: SaldaClearing on Aevum, through the connected wallet. Until a wallet is connected
@@ -34,7 +34,8 @@ export type GateReason = "not-deployed" | "connect" | "wrong-network" | "loading
  */
 export function SaldaProvider({ children, gate }: { children: ReactNode; gate: (reason: GateReason) => ReactNode }) {
   const queries = useQueryClient();
-  const { address, chainId, isConnected } = useAccount();
+  const { address, chainId, isConnected, status } = useAccount();
+  const reconnected = useReconnectSettled(status);
   const { data: wallet } = useWalletClient();
   const [circleId, setCircleId] = useState<bigint | null>(null);
 
@@ -71,10 +72,29 @@ export function SaldaProvider({ children, gate }: { children: ReactNode; gate: (
   );
 
   if (!SALDA) return gate("not-deployed");
-  if (!isConnected) return gate("connect");
+  if (!isConnected) return gate(reconnected ? "connect" : "reconnecting");
   if (chainId !== aevum.id) return gate("wrong-network");
   if (!session) return gate("loading");
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}
+
+/**
+ * After a refresh the wallet library reconnects a moment after the first render, so "not connected" is not
+ * final until that attempt has run. Without this, every refresh showed the connect screen first.
+ */
+function useReconnectSettled(status: ReturnType<typeof useAccount>["status"]): boolean {
+  const [settled, setSettled] = useState(false);
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (status === "connecting" || status === "reconnecting") attempted.current = true;
+    else if (status === "connected" || attempted.current) setSettled(true);
+  }, [status]);
+  // A backstop in case no attempt is ever made.
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), 2_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return settled;
 }
 
 export function useSalda(): Session {
